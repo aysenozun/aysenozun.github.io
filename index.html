@@ -254,7 +254,14 @@
 .field-nav button {width:44px;height:44px;background:transparent;color:white;border:0;font-size:24px;cursor:pointer;}
 .field-nav button:disabled {opacity:.35;}
 .field-nav span {font-variant-numeric:tabular-nums;font-size:13px;}
-.channel-player {display:block;width:100%;aspect-ratio:16/9;border:0;background:#18252a;border-radius:14px;}
+#youtube-hex-grid .hex-card {max-width:100%;}
+#youtube-hex-grid .hex-title {margin:14px auto 8px;overflow-wrap:anywhere;}
+#youtube-hex-grid .hex-action-btn {display:inline-flex;align-items:center;min-height:44px;}
+@media(max-width:600px){
+  #youtube-hex-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:18px 12px;}
+  #youtube-hex-grid .hex-card {width:100%;min-width:0;}
+  #youtube-hex-grid .hex-holder {width:min(100%,154px);height:auto;aspect-ratio:10/11;}
+}
 @media(max-width:767px){
 .field-card {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:18px;padding:54px 22px 82px;min-height:540px;min-height:clamp(530px,83svh,680px);text-align:center;}
 .field-media {grid-row:1;}
@@ -864,7 +871,62 @@
 					<div class="row">
                         <div class="col-md-12">
                             <!-- JavaScript videoları otomatik olarak  grid-->
-							<div id="youtube-hex-grid"><iframe class="channel-player" loading="lazy" title="Latest uploads from my YouTube channel" src="https://www.youtube-nocookie.com/embed/videoseries?list=UUCTMqWnrBgNS81tudLfiNsw" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><p><a href="https://www.youtube.com/channel/UCCTMqWnrBgNS81tudLfiNsw/videos" target="_blank" rel="noopener">See all videos on YouTube ↗</a></p></div>
+							<div id="youtube-hex-grid" class="hex-grid">
+  <article class="hex-card">
+    <div class="hex-holder"><img loading="lazy" src="./assets/images/ai.png" alt=""></div>
+    <h4 class="hex-title">Object Detection Real-Time Model</h4>
+    <a href="https://www.youtube.com/shorts/SFdGlDOXogw" target="_blank" rel="noopener" class="hex-action-btn">Watch video</a>
+  </article>
+  <article class="hex-card">
+    <div class="hex-holder"><img loading="lazy" src="./assets/images/robot.png" alt=""></div>
+    <h4 class="hex-title">Computer Vision Advanced Project</h4>
+    <a href="https://www.youtube.com/shorts/NWL1JMbTzbE" target="_blank" rel="noopener" class="hex-action-btn">Watch video</a>
+  </article>
+</div>
+<p style="margin-top:2rem;text-align:center"><a href="https://www.youtube.com/channel/UCCTMqWnrBgNS81tudLfiNsw/videos" target="_blank" rel="noopener">See all videos on YouTube ↗</a></p>
+<script>
+(async function () {
+  const grid = document.getElementById('youtube-hex-grid');
+  const channel = 'UCCTMqWnrBgNS81tudLfiNsw';
+  const cacheKey = 'channel-cards-' + channel;
+  const template = grid.firstElementChild.cloneNode(true);
+
+  function render(videos) {
+    if (!Array.isArray(videos)) return false;
+    const cards = document.createDocumentFragment();
+    for (const video of videos.slice(0, 6)) {
+      if (!video || !/^[\w-]{11}$/.test(video.id) || typeof video.title !== 'string' || !video.title.trim()) continue;
+      const card = template.cloneNode(true);
+      card.querySelector('img').src = 'https://i.ytimg.com/vi/' + video.id + '/hqdefault.jpg';
+      card.querySelector('h4').textContent = video.title;
+      card.querySelector('a').href = 'https://www.youtube.com/watch?v=' + video.id;
+      card.querySelector('a').setAttribute('aria-label', 'Watch ' + video.title);
+      cards.appendChild(card);
+    }
+    if (!cards.childElementCount) return false;
+    grid.replaceChildren(cards);
+    return true;
+  }
+
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey));
+    if (cached && render(cached.videos) && Date.now() - cached.saved < 900000) return;
+  } catch {}
+  const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + channel;
+  try {
+    const response = await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(feed));
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data.status !== 'ok' || !Array.isArray(data.items)) return;
+    const videos = data.items.map(item => {
+      const match = String(item.guid + ' ' + item.link).match(/(?:yt:video:|[?&]v=|\/shorts\/|youtu\.be\/)([\w-]{11})(?![\w-])/);
+      return { id: match ? match[1] : '', title: item.title };
+    }).filter(video => video.id && video.title).slice(0, 6);
+    if (render(videos)) localStorage.setItem(cacheKey, JSON.stringify({ saved: Date.now(), videos }));
+  } catch {}
+})();
+</script>
+
 						</div>
 					</div>
 				</div>
